@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Сканер чеков — Сравнение цен</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="icon.svg" sizes="any">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <section id="tab-scanner" class="tab view active">
+            <div class="card">
+                <h2>📷 Сканер чека</h2>
+                <div class="scan-actions">
+                    <button id="btnCamera" class="btn btn-primary">Камера</button>
+                    <button id="btnGallery" class="btn btn-secondary">Галерея</button>
+                    <button id="btnManual" class="btn btn-outline">Добавить вручную</button>
+                </div>
+                <input type="file" id="fileInput" accept="image/*" capture="environment" class="hidden">
+                <div id="previewContainer" class="hidden">
+                    <canvas id="previewCanvas" class="preview-canvas"></canvas>
+                </div>
+                <div id="ocrProgress" class="hidden">
+                    <div class="progress-label">Распознавание текста…</div>
+                    <div class="progress-bar"><div class="progress-fill" id="ocrProgressFill"></div></div>
+                    <div class="progress-text" id="ocrProgressText">0%</div>
+                </div>
+                <div id="ocrResult" class="hidden">
+                    <h3>Распознанный текст:</h3>
+                    <textarea id="ocrText" rows="6" readonly></textarea>
+                    <div class="store-detect" id="storeDetect"></div>
+                    <button id="btnReview" class="btn btn-primary">Продолжить проверку →</button>
+                </div>
+            </div>
+        </section>
+        <section id="tab-prices" class="tab view hidden">
+            <div class="card">
+                <h2>💰 Сравнение цен</h2>
+                <div class="price-controls">
+                    <div class="price-controls-row">
+                        <input type="search" id="priceSearch" placeholder="Поиск товара…">
+                        <select id="storeFilter"><option value="">Все магазины</option></select>
+                        <select id="sortSelect">
+                            <option value="name">По названию</option>
+                            <option value="price">По выгодной цене за кг/л</option>
+                            <option value="date">По дате</option>
+                        </select>
+                    </div>
+                </div>
+                <table class="prices-table" id="pricesTable">
+                    <thead>
+                        <tr>
+                            <th>Товар</th>
+                            <th>Магазин</th>
+                            <th>Цена</th>
+                            <th>За кг/л</th>
+                            <th>Дата</th>
+                            <th>Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pricesTableBody"></tbody>
+                </table>
+                <div id="emptyPrices" class="empty-state hidden">
+                    <p>Нет данных о ценах. Отсканируйте чек во вкладке Сканер.</p>
+                </div>
+            </div>
+        </section>
+        <section id="tab-base" class="tab view hidden">
+            <div class="card">
+                <h2>📦 База данных</h2>
+                <div class="base-actions">
+                    <button id="btnExportCSV" class="btn btn-secondary">Экспорт CSV</button>
+                    <button id="btnExportJSON" class="btn btn-outline">Экспорт JSON</button>
+                    <button id="btnImportJSON" class="btn btn-outline">Импорт JSON</button>
+                </div>
+                <input type="file" id="importFileInput" accept=".json" class="hidden">
+                <h3>Словарь автозамены</h3>
+                <p class="hint">Правила замены распознанных названий на понятные.</p>
+                <table class="dictionary-table" id="dictionaryTable">
+                    <thead>
+                        <tr><th>Ключ (из чека)</th><th>Название</th><th>Действие</th></tr>
+                    </thead>
+                    <tbody id="dictionaryTableBody"></tbody>
+                </table>
+                <div id="emptyDictionary" class="empty-state hidden">
+                    <p>Словарь пуст. Исправляйте названия при сохранении чеков.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div id="reviewModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Проверка перед сохранением</h2>
+                <button id="btnCloseReview" class="btn-close">✕</button>
+            </div>
+            <div class="review-form">
+                <div class="form-group">
+                    <label>Магазин:</label>
+                    <input type="text" id="reviewStore" list="storeList" placeholder="Выберите магазин">
+                    <datalist id="storeList"></datalist>
+                </div>
+                <div class="form-group">
+                    <label>Дата:</label>
+                    <input type="date" id="reviewDate">
+                </div>
+                <div class="form-group">
+                    <label>Товары:</label>
+                    <div class="review-items" id="reviewItemsContainer"></div>
+                    <button id="btnAddItem" class="btn btn-outline btn-small">+ Добавить строку</button>
+                </div>
+                <div class="review-total">
+                    <span>Итого:</span>
+                    <strong id="reviewTotal">0.00 ₽</strong>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="btnCancelReview" class="btn btn-outline">Отмена</button>
+                <button id="btnSaveReceipt" class="btn btn-primary">Сохранить чек</button>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <button class="nav-item active" data-tab="scanner">📷 Сканер</button>
+        <button class="nav-item" data-tab="prices">💰 Цены</button>
+        <button class="nav-item" data-tab="base">📦 База</button>
+    </nav>
+
+    <script src="app.js"></script>
+</body>
+</html>
