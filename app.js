@@ -1,9 +1,9 @@
 /* ============================================================
-   Сканер чеков — PWA (офлайн, чистый JS)
+   РЎРєР°РЅРµСЂ С‡РµРєРѕРІ вЂ” PWA (РѕС„Р»Р°Р№РЅ, С‡РёСЃС‚С‹Р№ JS)
    ============================================================ */
 
-const STORES = ['Пятёрочка', 'Магнит', 'Ярче!', 'Лента', 'Победа', 'Низкоцен', 'Монетка'];
-const IGNORE_WORDS = ['итого', 'сумма', 'карта', 'сдача', 'инн', 'фн', 'фд', 'фп', 'кассир', 'наименование', 'стоимость', 'включая налоги', 'сумма ндс'];
+const STORES = ['РџСЏС‚С‘СЂРѕС‡РєР°', 'РњР°РіРЅРёС‚', 'РЇСЂС‡Рµ!', 'Р›РµРЅС‚Р°', 'РџРѕР±РµРґР°', 'РќРёР·РєРѕС†РµРЅ', 'РњРѕРЅРµС‚РєР°'];
+const IGNORE_WORDS = ['РёС‚РѕРіРѕ', 'СЃСѓРјРјР°', 'РєР°СЂС‚Р°', 'СЃРґР°С‡Р°', 'РёРЅРЅ', 'С„РЅ', 'С„Рґ', 'С„Рї', 'РєР°СЃСЃРёСЂ', 'РЅР°РёРјРµРЅРѕРІР°РЅРёРµ', 'СЃС‚РѕРёРјРѕСЃС‚СЊ', 'РІРєР»СЋС‡Р°СЏ РЅР°Р»РѕРіРё', 'СЃСѓРјРјР° РЅРґСЃ'];
 
 let appData = { receipts: [], dictionary: {} };
 let currentScan = {
@@ -45,14 +45,14 @@ function init() {
         }).catch(() => {});
         let refreshing = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (refreshing) return;
+            if (refreshing || !navigator.serviceWorker.controller) return;
             refreshing = true;
             window.location.reload();
         });
     }
 }
 
-/* ========== Навигация по вкладкам ========== */
+/* ========== РќР°РІРёРіР°С†РёСЏ РїРѕ РІРєР»Р°РґРєР°Рј ========== */
 function setupNavigation() {
     document.querySelectorAll('.nav-item').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -71,7 +71,7 @@ function renderStoresList() {
     const datalist = document.getElementById('storeList');
     const select = document.getElementById('storeFilter');
     datalist.innerHTML = '';
-    select.innerHTML = '<option value="">Все магазины</option>';
+    select.innerHTML = '<option value="">Р’СЃРµ РјР°РіР°Р·РёРЅС‹</option>';
     STORES.forEach(s => {
         const o1 = document.createElement('option'); o1.value = s; datalist.appendChild(o1);
         const o2 = document.createElement('option'); o2.value = s; select.appendChild(o2);
@@ -85,7 +85,7 @@ function renderStoresList() {
     });
 }
 
-/* ========== Сканер ========== */
+/* ========== РЎРєР°РЅРµСЂ ========== */
 function setupScanner() {
     document.getElementById('btnCamera').addEventListener('click', openCamera);
     document.getElementById('btnGallery').addEventListener('click', () => {
@@ -106,12 +106,12 @@ function openCamera() {
     modal.className = 'modal';
     modal.innerHTML = `
         <div class="modal-content" style="max-height:92vh;">
-            <div class="modal-header"><h2>Камера</h2><button class="btn-close" id="btnCloseCam">✕</button></div>
+            <div class="modal-header"><h2>РљР°РјРµСЂР°</h2><button class="btn-close" id="btnCloseCam">вњ•</button></div>
             <div style="padding:16px 20px; display:flex; flex-direction:column; gap:12px; align-items:center;">
                 <video id="camVideo" autoplay playsinline style="width:100%; max-width:400px; background:#000; border-radius:10px; border:1px solid var(--border);"></video>
                 <div style="display:flex; gap:8px;">
-                    <button id="btnCapture" class="btn btn-primary">Сделать фото</button>
-                    <button id="btnUseGallery" class="btn btn-outline">Из галереи</button>
+                    <button id="btnCapture" class="btn btn-primary">РЎРґРµР»Р°С‚СЊ С„РѕС‚Рѕ</button>
+                    <button id="btnUseGallery" class="btn btn-outline">РР· РіР°Р»РµСЂРµРё</button>
                 </div>
             </div>
         </div>`;
@@ -137,7 +137,7 @@ function openCamera() {
             document.getElementById('camVideo').srcObject = stream;
             cameraVideo = document.getElementById('camVideo');
         })
-        .catch(err => { alert('Камера недоступна: ' + err.message); stopCamera(); modal.remove(); });
+        .catch(err => { alert('РљР°РјРµСЂР° РЅРµРґРѕСЃС‚СѓРїРЅР°: ' + err.message); stopCamera(); modal.remove(); });
 }
 
 function stopCamera() {
@@ -215,21 +215,21 @@ async function runOCR(imageEl) {
         document.getElementById('ocrResult').classList.remove('hidden');
     } catch (err) {
         progress.classList.add('hidden');
-        alert('Ошибка распознавания: ' + err.message);
+        alert('РћС€РёР±РєР° СЂР°СЃРїРѕР·РЅР°РІР°РЅРёСЏ: ' + err.message);
     }
 }
 
 function detectStore(text) {
     const lower = text.toLowerCase();
     let found = '';
-    // Special detection for Монетка / Элемент-Трейд
-    if (lower.includes('монетка') || lower.includes('элемент-трейд') || lower.includes('элемент трейд')) {
-        found = 'Монетка';
+    // Special detection for РњРѕРЅРµС‚РєР° / Р­Р»РµРјРµРЅС‚-РўСЂРµР№Рґ
+    if (lower.includes('РјРѕРЅРµС‚РєР°') || lower.includes('СЌР»РµРјРµРЅС‚-С‚СЂРµР№Рґ') || lower.includes('СЌР»РµРјРµРЅС‚ С‚СЂРµР№Рґ')) {
+        found = 'РњРѕРЅРµС‚РєР°';
     } else {
         for (const s of STORES) { if (lower.includes(s.toLowerCase())) { found = s; break; } }
     }
     const el = document.getElementById('storeDetect');
-    el.textContent = found ? 'Обнаружен магазин: ' + found : 'Магазин не распознан';
+    el.textContent = found ? 'РћР±РЅР°СЂСѓР¶РµРЅ РјР°РіР°Р·РёРЅ: ' + found : 'РњР°РіР°Р·РёРЅ РЅРµ СЂР°СЃРїРѕР·РЅР°РЅ';
     el.classList.remove('hidden');
     currentScan.store = found;
 }
@@ -242,7 +242,7 @@ function openManualEntry() {
     openReviewModal();
 }
 
-/* ========== Парсер чека ========== */
+/* ========== РџР°СЂСЃРµСЂ С‡РµРєР° ========== */
 function parseReceiptText(text) {
     const lines = text.split('\n');
     const products = [];
@@ -267,23 +267,23 @@ function parseReceiptText(text) {
         if (!line) continue;
         const lower = line.toLowerCase();
 
-        if (lower.match(/^\[[мm]\+\]/)) continue;
+        if (lower.match(/^\[[Рјm]\+\]/)) continue;
 
-        if (lower.includes('наименование') || lower.includes('стоимость') ||
-            lower.includes('включая налоги') || lower.includes('сумма ндс')) {
+        if (lower.includes('РЅР°РёРјРµРЅРѕРІР°РЅРёРµ') || lower.includes('СЃС‚РѕРёРјРѕСЃС‚СЊ') ||
+            lower.includes('РІРєР»СЋС‡Р°СЏ РЅР°Р»РѕРіРё') || lower.includes('СЃСѓРјРјР° РЅРґСЃ')) {
             continue;
         }
 
         if (IGNORE_WORDS.some(w => lower.includes(w))) {
-            if ((lower.includes('итого') || lower.includes('сумма'))) {
+            if ((lower.includes('РёС‚РѕРіРѕ') || lower.includes('СЃСѓРјРјР°'))) {
                 const m = line.match(/(\d+[.,]\d{2})\s*$/);
                 if (m) total = parseFloat(m[1].replace(',', '.'));
             }
             continue;
         }
 
-        const ndsIdx = line.search(/ндс10%|ндс22%|дс10%|дс22%/i);
-        const qtyMatch = line.match(/(\d+(?:[.,]\d+)?)\s*(кг|г|мл|л|шт)\.?\s*x/i);
+        const ndsIdx = line.search(/РЅРґСЃ10%|РЅРґСЃ22%|РґСЃ10%|РґСЃ22%/i);
+        const qtyMatch = line.match(/(\d+(?:[.,]\d+)?)\s*(РєРі|Рі|РјР»|Р»|С€С‚)\.?\s*x/i);
 
         if (ndsIdx >= 0 && qtyMatch) {
             const weightStr = qtyMatch[1];
@@ -297,7 +297,7 @@ function parseReceiptText(text) {
             }
 
             let namePart = line.substring(0, ndsIdx).trim();
-            namePart = namePart.replace(/[^a-zA-Zа-яё0-9\s\-\.]+/g, ' ').replace(/\s+/g, ' ').trim();
+            namePart = namePart.replace(/[^a-zA-ZР°-СЏС‘0-9\s\-\.]+/g, ' ').replace(/\s+/g, ' ').trim();
 
             let name = '';
             if (namePart.length < 3 || !namePart) {
@@ -306,15 +306,15 @@ function parseReceiptText(text) {
                 name = namePart;
             }
 
-            let unit = 'шт';
-            if (unitStr === 'кг') unit = 'кг';
-            else if (unitStr === 'г') unit = 'г';
-            else if (unitStr === 'мл') unit = 'мл';
-            else if (unitStr === 'л') unit = 'л';
-            else if (unitStr === 'шт') unit = 'шт';
+            let unit = 'С€С‚';
+            if (unitStr === 'РєРі') unit = 'РєРі';
+            else if (unitStr === 'Рі') unit = 'Рі';
+            else if (unitStr === 'РјР»') unit = 'РјР»';
+            else if (unitStr === 'Р»') unit = 'Р»';
+            else if (unitStr === 'С€С‚') unit = 'С€С‚';
 
-            if (unit === 'шт' && weight == null) {
-                const nameWeightMatch = name.match(/(\d+(?:[.,]\d+)?)\s*(кг|г|мл|л)\b/i);
+            if (unit === 'С€С‚' && weight == null) {
+                const nameWeightMatch = name.match(/(\d+(?:[.,]\d+)?)\s*(РєРі|Рі|РјР»|Р»)\b/i);
                 if (nameWeightMatch) {
                     weight = parseFloat(nameWeightMatch[1].replace(',', '.'));
                     unit = nameWeightMatch[2].toLowerCase();
@@ -335,7 +335,7 @@ function parseReceiptText(text) {
             continue;
         }
 
-        prevName = line.replace(/[^a-zA-Zа-яё0-9\s\-\.]+/g, ' ').replace(/\s+/g, ' ').trim();
+        prevName = line.replace(/[^a-zA-ZР°-СЏС‘0-9\s\-\.]+/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
     return { products, total, store, date: parsedDate };
@@ -350,7 +350,7 @@ function normalizeKey(name) {
     return name.toLowerCase().replace(/[^\w\s]/g, '').replace(/\s+/g, ' ').trim();
 }
 
-/* ========== Модальное окно проверки ========== */
+/* ========== РњРѕРґР°Р»СЊРЅРѕРµ РѕРєРЅРѕ РїСЂРѕРІРµСЂРєРё ========== */
 function setupReviewModal() {
     document.getElementById('btnCloseReview').addEventListener('click', closeReviewModal);
     document.getElementById('btnCancelReview').addEventListener('click', closeReviewModal);
@@ -396,20 +396,20 @@ function renderReviewItems() {
         div.className = 'review-item';
         div.innerHTML = `
             <div class="r-name-row">
-                <input type="text" data-idx="${idx}" class="r-name" value="${escapeHtml(p.name)}" placeholder="Название товара">
+                <input type="text" data-idx="${idx}" class="r-name" value="${escapeHtml(p.name)}" placeholder="РќР°Р·РІР°РЅРёРµ С‚РѕРІР°СЂР°">
             </div>
             <div class="r-fields-row">
-                <input type="number" data-idx="${idx}" class="r-weight" value="${p.weight || ''}" placeholder="Вес/Объём">
+                <input type="number" data-idx="${idx}" class="r-weight" value="${p.weight || ''}" placeholder="Р’РµСЃ/РћР±СЉС‘Рј">
                 <select data-idx="${idx}" class="r-unit">
-                    <option value="шт" ${p.unit === 'шт' ? 'selected' : ''}>шт</option>
-                    <option value="г" ${p.unit === 'г' ? 'selected' : ''}>г</option>
-                    <option value="кг" ${p.unit === 'кг' ? 'selected' : ''}>кг</option>
-                    <option value="мл" ${p.unit === 'мл' ? 'selected' : ''}>мл</option>
-                    <option value="л" ${p.unit === 'л' ? 'selected' : ''}>л</option>
+                    <option value="С€С‚" ${p.unit === 'С€С‚' ? 'selected' : ''}>С€С‚</option>
+                    <option value="Рі" ${p.unit === 'Рі' ? 'selected' : ''}>Рі</option>
+                    <option value="РєРі" ${p.unit === 'РєРі' ? 'selected' : ''}>РєРі</option>
+                    <option value="РјР»" ${p.unit === 'РјР»' ? 'selected' : ''}>РјР»</option>
+                    <option value="Р»" ${p.unit === 'Р»' ? 'selected' : ''}>Р»</option>
                 </select>
-                <input type="number" data-idx="${idx}" class="r-price" value="${p.price || ''}" step="0.01" placeholder="Цена">
+                <input type="number" data-idx="${idx}" class="r-price" value="${p.price || ''}" step="0.01" placeholder="Р¦РµРЅР°">
                 <span class="r-total">${formatMoney(p.price || 0)}</span>
-                <button class="btn-delete-item" data-idx="${idx}">✕</button>
+                <button class="btn-delete-item" data-idx="${idx}">вњ•</button>
             </div>
         `;
         container.appendChild(div);
@@ -435,7 +435,7 @@ function updateReviewItem(idx, field, val) {
 }
 
 function addEmptyReviewItem() {
-    currentScan.products.push({ id: Date.now() + Math.random(), name: '', weight: null, unit: 'шт', price: 0 });
+    currentScan.products.push({ id: Date.now() + Math.random(), name: '', weight: null, unit: 'С€С‚', price: 0 });
     renderReviewItems();
 }
 
@@ -456,8 +456,8 @@ function escapeHtml(s) {
 function saveReceiptFromReview() {
     const storeInput = document.getElementById('reviewStore').value.trim();
     const dateInput = document.getElementById('reviewDate').value;
-    if (!storeInput) { alert('Укажите магазин'); return; }
-    if (!currentScan.products.length) { alert('Добавьте хотя бы один товар'); return; }
+    if (!storeInput) { alert('РЈРєР°Р¶РёС‚Рµ РјР°РіР°Р·РёРЅ'); return; }
+    if (!currentScan.products.length) { alert('Р”РѕР±Р°РІСЊС‚Рµ С…РѕС‚СЏ Р±С‹ РѕРґРёРЅ С‚РѕРІР°СЂ'); return; }
 
     currentScan.store = storeInput;
     currentScan.date = dateInput;
@@ -480,10 +480,10 @@ function saveReceiptFromReview() {
     document.getElementById('previewContainer').classList.add('hidden');
     document.getElementById('ocrResult').classList.add('hidden');
     document.getElementById('ocrText').value = '';
-    alert('Чек сохранён');
+    alert('Р§РµРє СЃРѕС…СЂР°РЅС‘РЅ');
 }
 
-/* ========== Вкладка: Цены ========== */
+/* ========== Р’РєР»Р°РґРєР°: Р¦РµРЅС‹ ========== */
 function setupPrices() {
     document.getElementById('priceSearch').addEventListener('input', renderPrices);
     document.getElementById('storeFilter').addEventListener('change', renderPrices);
@@ -492,8 +492,8 @@ function setupPrices() {
 
 function calcPricePerKg(p) {
     if (!p.weight || p.weight <= 0) return null;
-    const w = p.unit === 'г' ? p.weight / 1000 : p.unit === 'кг' ? p.weight :
-        p.unit === 'мл' ? p.weight / 1000 : p.unit === 'л' ? p.weight : null;
+    const w = p.unit === 'Рі' ? p.weight / 1000 : p.unit === 'РєРі' ? p.weight :
+        p.unit === 'РјР»' ? p.weight / 1000 : p.unit === 'Р»' ? p.weight : null;
     if (!w) return null;
     return p.price / w;
 }
@@ -541,9 +541,9 @@ function renderPrices() {
                 <td>${i === 0 ? `<strong>${escapeHtml(pname)}</strong>` : ''}</td>
                 <td>${escapeHtml(item.receipt.store)}</td>
                 <td class="price-cell">${formatMoney(item.product.price)}</td>
-                <td class="price-per-unit ${isBest ? 'best-price' : ''}">${pu ? pu.toFixed(2).replace('.', ',') : '—'}</td>
+                <td class="price-per-unit ${isBest ? 'best-price' : ''}">${pu ? pu.toFixed(2).replace('.', ',') : 'вЂ”'}</td>
                 <td>${item.receipt.date}</td>
-                <td><button class="btn-delete-item" data-receipt="${item.receipt.id}" data-product="${item.product.id}">✕</button></td>
+                <td><button class="btn-delete-item" data-receipt="${item.receipt.id}" data-product="${item.product.id}">вњ•</button></td>
             `;
             tbody.appendChild(tr);
         });
@@ -564,7 +564,7 @@ function renderPrices() {
     });
 }
 
-/* ========== Вкладка: База ========== */
+/* ========== Р’РєР»Р°РґРєР°: Р‘Р°Р·Р° ========== */
 function setupBase() {
     document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
     document.getElementById('btnExportJSON').addEventListener('click', exportJSON);
@@ -585,7 +585,7 @@ function renderDictionary() {
     entries.forEach(([key, val]) => {
         const tr = document.createElement('tr');
         tr.innerHTML = `<td>${escapeHtml(key)}</td><td>${escapeHtml(val)}</td>
-            <td><button class="btn-delete-item" data-key="${escapeHtml(key)}">✕</button></td>`;
+            <td><button class="btn-delete-item" data-key="${escapeHtml(key)}">вњ•</button></td>`;
         tbody.appendChild(tr);
     });
     document.querySelectorAll('#dictionaryTableBody .btn-delete-item').forEach(btn => {
@@ -598,15 +598,15 @@ function renderDictionary() {
     });
 }
 
-/* ========== Экспорт / Импорт ========== */
+/* ========== Р­РєСЃРїРѕСЂС‚ / РРјРїРѕСЂС‚ ========== */
 function exportCSV() {
     const BOM = '\uFEFF';
-    const headers = ['Товар', 'Вес', 'Единица', 'Цена', 'Магазин', 'Дата'];
+    const headers = ['РўРѕРІР°СЂ', 'Р’РµСЃ', 'Р•РґРёРЅРёС†Р°', 'Р¦РµРЅР°', 'РњР°РіР°Р·РёРЅ', 'Р”Р°С‚Р°'];
     const rows = appData.receipts.flatMap(r =>
         r.products.map(p => [
             p.name,
             p.weight || '',
-            p.unit || 'шт',
+            p.unit || 'С€С‚',
             p.price,
             r.store,
             r.date
@@ -626,15 +626,15 @@ function importJSON(file) {
     reader.onload = (e) => {
         try {
             const data = JSON.parse(e.target.result);
-            if (!confirm('Импортировать данные? Это заменит текущую базу и словарь.')) return;
+            if (!confirm('РРјРїРѕСЂС‚РёСЂРѕРІР°С‚СЊ РґР°РЅРЅС‹Рµ? Р­С‚Рѕ Р·Р°РјРµРЅРёС‚ С‚РµРєСѓС‰СѓСЋ Р±Р°Р·Сѓ Рё СЃР»РѕРІР°СЂСЊ.')) return;
             appData.receipts = data.receipts || [];
             appData.dictionary = data.dictionary || {};
             saveData();
             renderStoresList();
             renderPrices();
             renderDictionary();
-            alert('Импорт завершён');
-        } catch (err) { alert('Ошибка импорта: ' + err.message); }
+            alert('РРјРїРѕСЂС‚ Р·Р°РІРµСЂС€С‘РЅ');
+        } catch (err) { alert('РћС€РёР±РєР° РёРјРїРѕСЂС‚Р°: ' + err.message); }
     };
     reader.readAsText(file);
 }
@@ -651,5 +651,5 @@ function downloadFile(content, filename, mime) {
     URL.revokeObjectURL(url);
 }
 
-/* ========== Запуск ========== */
+/* ========== Р—Р°РїСѓСЃРє ========== */
 init();
